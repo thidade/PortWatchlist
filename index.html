@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0f1e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Watchlist">
+<link rel="manifest" href="./manifest.json">
+<title>Investment Watchlist</title>
+<style>
+  :root {
+    --bg: #020817; --surface: #0a0f1e; --surface2: #0f172a; --border: #1e293b;
+    --text: #f1f5f9; --muted: #64748b; --dim: #334155;
+    --blue: #3b82f6; --amber: #f59e0b; --green: #10b981; --red: #ef4444;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bot: env(safe-area-inset-bottom, 0px);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { background: var(--bg); color: var(--text); font-family: 'DM Mono','Courier New',monospace;
+    padding: calc(var(--safe-top) + 16px) 16px calc(var(--safe-bot) + 80px);
+    min-height: 100dvh; }
+  h1 { font-size: 20px; font-weight: 700; letter-spacing: -0.5px; }
+  .subtitle { font-size: 11px; color: var(--muted); margin-top: 3px; }
+  .header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 14px; }
+  .btn-add { background: var(--blue); color: #fff; border: none; border-radius: 10px;
+    padding: 9px 16px; font-size: 13px; font-weight: 700; cursor: pointer; font-family: inherit; }
+  .pills { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+  .pill { border-radius: 8px; padding: 5px 12px; font-size: 11px; border: 1px solid; }
+  .search { width: 100%; background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text); border-radius: 10px; padding: 10px 14px; font-size: 13px;
+    margin-bottom: 18px; outline: none; font-family: inherit; }
+  .cat-block { background: var(--surface); border-radius: 14px; margin-bottom: 16px; overflow: hidden; }
+  .cat-head { display: flex; align-items: center; gap: 10px; padding: 11px 14px; border-bottom: 1px solid; }
+  .cat-bar { width: 4px; height: 18px; border-radius: 2px; flex-shrink: 0; }
+  .cat-label { font-weight: 700; font-size: 13px; }
+  .cat-count { border-radius: 20px; padding: 1px 8px; font-size: 11px; }
+  .col-head { display: flex; padding: 7px 14px; font-size: 10px; color: var(--dim);
+    font-weight: 600; letter-spacing: 0.8px; border-bottom: 1px solid var(--surface2); }
+  .row { display: flex; align-items: center; padding: 10px 14px;
+    border-bottom: 1px solid #ffffff05; gap: 8px; }
+  .sym { font-weight: 700; font-size: 14px; color: var(--text); min-width: 96px; }
+  .ref { font-size: 12px; color: var(--muted); min-width: 70px; }
+  .targets { display: flex; gap: 5px; flex-wrap: wrap; flex: 1; }
+  .tpill { border-radius: 5px; padding: 2px 7px; font-size: 12px; border: 1px solid; }
+  .tpill.lo { background: #ef444418; border-color: #ef444440; color: var(--red); font-weight: 700; }
+  .tpill.norm { background: #ffffff06; border-color: #ffffff15; color: var(--muted); }
+  .disc { font-size: 11px; font-weight: 700; color: var(--red); min-width: 42px; text-align: right; }
+  .row-btns { display: flex; gap: 5px; margin-left: 4px; }
+  .icon-btn { background: transparent; border: 1px solid var(--dim); color: var(--muted);
+    border-radius: 6px; padding: 4px 7px; cursor: pointer; font-size: 12px; }
+  .legend { background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+    padding: 12px 14px; font-size: 11px; color: var(--muted); display: flex; gap: 14px; flex-wrap: wrap; }
+  /* Modal */
+  .overlay { position: fixed; inset: 0; background: #000c; z-index: 100;
+    display: flex; align-items: flex-end; justify-content: center; }
+  .modal { background: var(--surface); border: 1px solid var(--border);
+    border-radius: 20px 20px 0 0; padding: 24px 20px calc(var(--safe-bot) + 24px);
+    width: 100%; max-width: 480px; }
+  .modal-title { font-size: 15px; font-weight: 700; margin-bottom: 18px; }
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 5px; }
+  .field input, .field select { width: 100%; background: var(--surface2); border: 1px solid var(--border);
+    color: var(--text); border-radius: 9px; padding: 10px 13px; font-size: 14px;
+    outline: none; font-family: inherit; }
+  .modal-btns { display: flex; gap: 10px; margin-top: 18px; }
+  .btn-cancel { flex: 1; background: var(--surface2); border: 1px solid var(--dim); color: var(--muted);
+    border-radius: 10px; padding: 12px; cursor: pointer; font-size: 13px; font-family: inherit; }
+  .btn-save { flex: 2; background: var(--blue); border: none; color: #fff;
+    border-radius: 10px; padding: 12px; cursor: pointer; font-size: 14px; font-weight: 700; font-family: inherit; }
+  .fab { position: fixed; bottom: calc(var(--safe-bot) + 20px); right: 20px;
+    background: var(--blue); color: #fff; border: none; border-radius: 50%;
+    width: 54px; height: 54px; font-size: 26px; cursor: pointer;
+    box-shadow: 0 4px 20px #3b82f660; display: flex; align-items: center; justify-content: center; }
+  .empty { padding: 14px; color: var(--dim); font-size: 13px; }
+  @media(min-width: 600px) {
+    body { padding-top: 24px; }
+    .overlay { align-items: center; }
+    .modal { border-radius: 20px; padding-bottom: 24px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div>
+    <h1>📊 Investment Watchlist</h1>
+    <div class="subtitle" id="subtitle"></div>
+  </div>
+</div>
+
+<div class="pills" id="pills"></div>
+<input class="search" id="search" placeholder="🔍 ค้นหา symbol..." oninput="render()">
+<div id="app"></div>
+<div class="legend">
+  <span>🎯 = ราคาต่ำสุด</span>
+  <span style="color:var(--red)">-X% = ส่วนลดจาก Ref</span>
+</div>
+
+<button class="fab" onclick="openModal()">＋</button>
+
+<!-- Modal -->
+<div class="overlay" id="overlay" style="display:none" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <div class="modal-title" id="modal-title">➕ เพิ่มรายการ</div>
+    <div class="field">
+      <label>หมวดหมู่</label>
+      <select id="f-cat"></select>
+    </div>
+    <div class="field">
+      <label>Symbol</label>
+      <input id="f-sym" placeholder="เช่น JEPQ, PTTEP, ASML01" style="text-transform:uppercase">
+    </div>
+    <div class="field">
+      <label>Ref Price (ไม่บังคับ)</label>
+      <input id="f-ref" type="number" step="0.01" placeholder="เช่น 58.30">
+    </div>
+    <div class="field">
+      <label>Target Prices (คั่นด้วย ,)</label>
+      <input id="f-targets" placeholder="เช่น 56.71, 55.84">
+    </div>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeModal()">ยกเลิก</button>
+      <button class="btn-save" onclick="saveItem()">บันทึก ✓</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const KEY = "watchlist-v2";
+const CAT = {
+  "US Stocks": { color: "#3b82f6", emoji: "🇺🇸" },
+  "Thai Stocks": { color: "#f59e0b", emoji: "🇹🇭" },
+  "DR": { color: "#10b981", emoji: "📜" }
+};
+
+const DEFAULT = {
+  "US Stocks": [
+    {symbol:"JEPQ",ref:58.30,targets:[56.71,55.84]},
+    {symbol:"JEPI",ref:58.89,targets:[57.80,57.45,56.46]},
+    {symbol:"BXSL",ref:24.95,targets:[23.70,23.55]},
+    {symbol:"O",ref:63.97,targets:[63.62,63.39,62.48]},
+    {symbol:"KEYS",ref:null,targets:[260]},
+    {symbol:"TSM",ref:null,targets:[325]},
+    {symbol:"MSFT",ref:null,targets:[385]}
+  ],
+  "Thai Stocks": [
+    {symbol:"AP",ref:8.20,targets:[8.20]},
+    {symbol:"UVAN",ref:null,targets:[13.80]},
+    {symbol:"WHAIR",ref:null,targets:[6.25]},
+    {symbol:"TISCO",ref:null,targets:[97.50]},
+    {symbol:"FTREIT",ref:10.74,targets:[10.80,10.60]},
+    {symbol:"PTTEP",ref:null,targets:[123.50]}
+  ],
+  "DR": [
+    {symbol:"SP50001",ref:21.60,targets:[21.60]},
+    {symbol:"TENCENT80",ref:20.75,targets:[20.75]},
+    {symbol:"TOYOTA80",ref:7.01,targets:[7.05,6.85]},
+    {symbol:"HONDA19",ref:2.81,targets:[2.90,2.78,2.74]},
+    {symbol:"NDX01",ref:20.30,targets:[20.30]},
+    {symbol:"ASML01",ref:34.51,targets:[36.75,34.50]}
+  ]
+};
+
+let data = load();
+let editKey = null; // "Cat|SYM"
+
+function load() {
+  try { const r = localStorage.getItem(KEY); if (r) return JSON.parse(r); } catch {}
+  return JSON.parse(JSON.stringify(DEFAULT));
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch {} }
+
+function total() { return Object.values(data).reduce((s,a)=>s+a.length,0); }
+
+function render() {
+  const q = document.getElementById("search").value.toLowerCase();
+  document.getElementById("subtitle").textContent =
+    total() + " รายการ · " + new Date().toLocaleDateString("th-TH");
+
+  // Pills
+  const pills = document.getElementById("pills");
+  pills.innerHTML = Object.entries(CAT).map(([k,v]) => {
+    const n = (data[k]||[]).length;
+    return `<div class="pill" style="background:${v.color}18;border-color:${v.color}35;color:${v.color}">
+      <b>${n}</b> <span style="color:var(--muted)">${v.emoji} ${k}</span></div>`;
+  }).join("");
+
+  // Tables
+  const app = document.getElementById("app");
+  app.innerHTML = Object.entries(CAT).map(([cat, meta]) => {
+    const items = (data[cat]||[]).filter(i => !q || i.symbol.toLowerCase().includes(q));
+    if (q && !items.length) return "";
+    const rows = items.map(item => {
+      const min = Math.min(...item.targets);
+      const disc = item.ref ? ((item.ref - min)/item.ref*100).toFixed(1) : null;
+      const tpills = item.targets.map(t =>
+        `<span class="tpill ${item.targets.length>1&&t===min?'lo':'norm'}">${t.toFixed ? t.toFixed(2) : t}${item.targets.length>1&&t===min?' 🎯':''}</span>`
+      ).join("");
+      const key = encodeURIComponent(cat+"|"+item.symbol);
+      return `<div class="row">
+        <div class="sym">${item.symbol}</div>
+        <div class="ref">${item.ref ? '@'+item.ref.toFixed(2) : '—'}</div>
+        <div class="targets">${tpills}</div>
+        ${disc ? `<div class="disc">-${disc}%</div>` : '<div class="disc"></div>'}
+        <div class="row-btns">
+          <button class="icon-btn" onclick="editItem('${key}')">✏️</button>
+          <button class="icon-btn" onclick="deleteItem('${key}')">🗑️</button>
+        </div>
+      </div>`;
+    }).join("");
+
+    return `<div class="cat-block">
+      <div class="cat-head" style="background:${meta.color}10;border-color:${meta.color}20">
+        <div class="cat-bar" style="background:${meta.color}"></div>
+        <span class="cat-label" style="color:${meta.color}">${meta.emoji} ${cat}</span>
+        <span class="cat-count" style="background:${meta.color}22;color:${meta.color}">${(data[cat]||[]).length}</span>
+      </div>
+      <div class="col-head">
+        <span style="min-width:96px">SYMBOL</span>
+        <span style="min-width:70px">REF</span>
+        <span style="flex:1">TARGETS ↓</span>
+        <span style="min-width:42px;text-align:right">DISC</span>
+        <span style="min-width:70px"></span>
+      </div>
+      ${rows || '<div class="empty">ไม่มีรายการ</div>'}
+    </div>`;
+  }).join("");
+}
+
+function openModal(cat=null, sym=null) {
+  editKey = null;
+  document.getElementById("modal-title").textContent = "➕ เพิ่มรายการ";
+  const sel = document.getElementById("f-cat");
+  sel.innerHTML = Object.keys(CAT).map(k=>`<option value="${k}">${k}</option>`).join("");
+  if (cat) sel.value = cat;
+  document.getElementById("f-sym").value = sym || "";
+  document.getElementById("f-ref").value = "";
+  document.getElementById("f-targets").value = "";
+  document.getElementById("overlay").style.display = "flex";
+}
+
+function editItem(key) {
+  const [cat, sym] = decodeURIComponent(key).split("|");
+  const item = (data[cat]||[]).find(i=>i.symbol===sym);
+  if (!item) return;
+  editKey = cat+"|"+sym;
+  document.getElementById("modal-title").textContent = "✏️ แก้ไข " + sym;
+  const sel = document.getElementById("f-cat");
+  sel.innerHTML = Object.keys(CAT).map(k=>`<option value="${k}">${k}</option>`).join("");
+  sel.value = cat;
+  document.getElementById("f-sym").value = item.symbol;
+  document.getElementById("f-ref").value = item.ref ?? "";
+  document.getElementById("f-targets").value = item.targets.join(", ");
+  document.getElementById("overlay").style.display = "flex";
+}
+
+function deleteItem(key) {
+  const [cat, sym] = decodeURIComponent(key).split("|");
+  if (!confirm("ลบ "+sym+" ออก?")) return;
+  data[cat] = (data[cat]||[]).filter(i=>i.symbol!==sym);
+  save(); render();
+}
+
+function saveItem() {
+  const cat = document.getElementById("f-cat").value;
+  const sym = document.getElementById("f-sym").value.trim().toUpperCase();
+  const ref = parseFloat(document.getElementById("f-ref").value) || null;
+  const traw = document.getElementById("f-targets").value;
+  const targets = traw.split(",").map(s=>parseFloat(s.trim())).filter(n=>!isNaN(n));
+  if (!sym || !targets.length) { alert("กรุณาใส่ Symbol และ Target Prices"); return; }
+
+  if (!data[cat]) data[cat] = [];
+  if (editKey) {
+    const [oldCat, oldSym] = editKey.split("|");
+    data[oldCat] = (data[oldCat]||[]).filter(i=>i.symbol!==oldSym);
+  }
+  const idx = data[cat].findIndex(i=>i.symbol===sym);
+  if (idx>=0) data[cat][idx] = {symbol:sym,ref,targets};
+  else data[cat].push({symbol:sym,ref,targets});
+  save(); closeModal(); render();
+}
+
+function closeModal() {
+  document.getElementById("overlay").style.display = "none";
+  editKey = null;
+}
+
+// Service Worker
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("./sw.js").catch(()=>{});
+}
+
+render();
+</script>
+</body>
+</html>
